@@ -36,3 +36,22 @@ def routing(data: RouteInput):
         return {**route(**data.model_dump()),"mode":"simulation","verified_safe":False}
     except ValueError as exc:
         raise HTTPException(422,str(exc))
+
+from .gis import drainage
+
+class TerrainPoint(BaseModel):
+    id: str
+    lon: float = Field(ge=-180, le=180)
+    lat: float = Field(ge=-90, le=90)
+    elevation: float
+
+class DrainageInput(BaseModel):
+    points: list[TerrainPoint] = Field(max_length=1000)
+    max_distance_m: float = Field(default=500, gt=0)
+
+@app.post("/simulate/drainage")
+def infer_drainage(data: DrainageInput):
+    try:
+        return drainage([p.model_dump() for p in data.points], data.max_distance_m)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
