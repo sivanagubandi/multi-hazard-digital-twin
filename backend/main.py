@@ -55,3 +55,21 @@ def infer_drainage(data: DrainageInput):
         return drainage([p.model_dump() for p in data.points], data.max_distance_m)
     except ValueError as exc:
         raise HTTPException(422,str(exc))
+
+import os
+from fastapi.middleware.cors import CORSMiddleware
+origins=[s.strip() for s in os.getenv("ALLOWED_ORIGINS","").split(",") if s.strip()]
+app.add_middleware(CORSMiddleware,allow_origins=origins,allow_methods=["GET","POST"],allow_headers=["Content-Type"])
+
+from .hazards import runoff_area
+class RunoffInput(BaseModel):
+    area_m2: float = Field(ge=0)
+    rainfall_mm: float = Field(ge=0)
+    coefficient: float = Field(ge=0,le=1)
+
+@app.post("/simulate/runoff")
+def runoff(data: RunoffInput):
+    try:
+        return {"volume_m3":runoff_area(**data.model_dump()),"mode":"screening_only"}
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
